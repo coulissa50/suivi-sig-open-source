@@ -56,6 +56,21 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .err{background:var(--pink);color:var(--pinkink);padding:16px;border-radius:6px}
 @media(max-width:600px){.mois,.ligne{grid-template-columns:minmax(0,1fr)}.mois .vide{display:none}.ligne{gap:4px}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+select,input{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--mut);border-radius:6px;background:var(--bg);color:var(--ink)}
+td select{margin-top:6px;width:100%;max-width:16em}
+input{flex:1 1 14em}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:6px;border:0;background:var(--band);color:var(--bandink);cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--mut)}
+.rang{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 14px}
+label{font-weight:600;font-size:14px}
+.note{color:var(--mut);margin:-6px 0 12px}
+.aide ol{margin:8px 0 0;padding-inline-start:1.3em;max-width:70ch}.aide li{margin:4px 0}
+.aide summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#msg{position:fixed;z-index:10;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:8px;font-size:15px;display:none}
+#msg.err{background:var(--pink);color:var(--pinkink)}
+select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+a{color:inherit}
+@media(max-width:600px){td select{max-width:none}}
 </style>
 </head>
 <body>
@@ -72,29 +87,97 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </section>
 <section>
 <h2>Détail par séance et livrable</h2>
+<p class="note" id="indic"></p>
 <table class="stack"><thead><tr><th>Module</th><th>Élément</th><th>Date prévue</th><th>Statut</th></tr></thead><tbody id="lignes"></tbody></table>
 </section>
-<section class="aide">
-<h2>Mettre à jour le suivi</h2>
-<p>Les statuts viennent du fichier <code>suivi.json</code>. Sur GitHub, ouvre ce fichier, clique sur le crayon, remplace la valeur de <code>"statut"</code> par <code>"Terminé"</code>, <code>"En cours"</code> ou <code>"En retard"</code>, puis valide. La page se met à jour en une minute environ.</p>
-<p>Un statut laissé vide (<code>""</code>) est calculé selon la date du jour : à venir avant la date prévue, en cours pendant la période, en retard une fois la date passée.</p>
+<section class="aide" id="cle">
+<h2>Modifier les statuts</h2>
+<p>Avec ta clé GitHub enregistrée sur cet appareil, chaque ligne du tableau a un menu de statut. Ton choix est enregistré dans <code>suivi.json</code> et passe avant le calcul selon la date. « Auto » remet le calcul selon la date.</p>
+<p>La clé reste seulement dans ce navigateur. Elle n'est envoyée qu'à GitHub, et tu peux l'effacer quand tu veux.</p>
+<div id="zoneCle"></div>
+<details><summary>Créer la clé GitHub (une seule fois)</summary>
+<ol>
+<li>Sur github.com : ta photo de profil → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li>
+<li>Nom : « suivi SIG ». Expiration : choisis une date, par exemple la fin du parcours.</li>
+<li>Repository access : Only select repositories → suivi-sig-open-source.</li>
+<li>Permissions → Repository permissions → Contents : Read and write. Ne change rien d'autre.</li>
+<li>Generate token, copie la clé, colle-la ci-dessus et ne la partage avec personne.</li>
+</ol>
+</details>
 </section>
 </main>
 <div id="tip" role="tooltip"></div>
+<div id="msg" role="status" aria-live="polite"></div>
 <script>
 {
+const REPO="coulissa50/suivi-sig-open-source",FICHIER="suivi.json",CLE="sigSuiviCle";
 const ST={"Terminé":["ok","✓"],"En cours":["cours","•"],"En retard":["retard","!"],"À venir":["venir","○"]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const jour=s=>{const[a,m,d]=s.split("-").map(Number);return new Date(a,m-1,d)};
 const now=new Date();const auj=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 const fmt=d=>d.toLocaleDateString("fr-CA",{day:"numeric",month:"short",year:"numeric"});
 const fmtc=d=>d.toLocaleDateString("fr-CA",{day:"numeric",month:"short"});
-const statut=e=>{if(e.statut)return{s:e.statut,auto:false};const d=jour(e.debut),f=jour(e.fin);
- if(auj>f)return{s:"En retard",auto:true};if(auj>=d)return{s:"En cours",auto:true};return{s:"À venir",auto:true}};
+const parDate=e=>{const d=jour(e.debut),f=jour(e.fin);if(auj>f)return"En retard";if(auj>=d)return"En cours";return"À venir"};
+const statut=e=>e.statut&&ST[e.statut]?{s:e.statut,auto:false}:{s:parDate(e),auto:true};
 const chip=s=>`<span class="chip"><i class="s-${ST[s][0]}">${ST[s][1]}</i>${esc(s)}</span>`;
 const jours=(a,b)=>Math.round((b-a)/864e5);
+const lireCle=()=>{try{return localStorage.getItem(CLE)||""}catch(e){return""}};
+const ecrireCle=v=>{try{v?localStorage.setItem(CLE,v):localStorage.removeItem(CLE);return true}catch(e){return false}};
+let D=null,occupe=false;
+const msgEl=document.getElementById("msg");let msgT;
+function message(t,err){msgEl.textContent=t;msgEl.className=err?"err":"";msgEl.style.display="block";clearTimeout(msgT);msgT=setTimeout(()=>{msgEl.style.display="none"},err?7000:3500)}
 
-function rendre(D){
+const versB64=txt=>{const b=new TextEncoder().encode(txt);let s="";for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(s)};
+const deB64=b64=>new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+async function api(method,cle,corps){
+ const url=`https://api.github.com/repos/${REPO}/contents/${FICHIER}`+(method==="GET"?`?ref=main&t=${Date.now()}`:"");
+ const h={Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
+ if(cle)h.Authorization=`Bearer ${cle}`;
+ if(corps)h["Content-Type"]="application/json";
+ return fetch(url,{method,headers:h,body:corps?JSON.stringify(corps):undefined,cache:"no-store"});
+}
+async function lireDepot(cle){
+ const r=await api("GET",cle);
+ if(!r.ok){const e=new Error(String(r.status));e.status=r.status;throw e}
+ const j=await r.json();return{data:JSON.parse(deB64(j.content)),sha:j.sha};
+}
+function explique(st){
+ if(st===401)return"GitHub refuse la clé : elle est peut-être expirée ou mal collée.";
+ if(st===403||st===404)return"La clé n'a pas le droit d'écrire dans suivi-sig-open-source. Vérifie l'accès au dépôt et la permission Contents : Read and write.";
+ return`GitHub n'a pas accepté le changement (code ${st}). Réessaie dans un instant.`;
+}
+async function changer(idx,val){
+ const cle=lireCle();if(!cle||occupe)return;
+ occupe=true;document.querySelectorAll("select[data-e]").forEach(x=>x.disabled=true);
+ const cible=D.elements[idx];
+ try{
+  for(let essai=0;essai<2;essai++){
+   const{data,sha}=await lireDepot(cle);
+   const el=data.elements.find(e=>e.module===cible.module&&e.element===cible.element);
+   if(!el)throw Object.assign(new Error("ligne"),{texte:"Cette ligne n'existe plus dans suivi.json."});
+   el.statut=val;
+   const corps={message:`Statut ${cible.module} ${cible.element.toLowerCase()} : ${val||"auto"}`,content:versB64(JSON.stringify(data,null,2)+"\n"),sha,branch:"main"};
+   const r=await api("PUT",cle,corps);
+   if(r.ok){D=data;rendre();message(`${cible.module} ${cible.element.toLowerCase()} : ${val||"Auto"}. Enregistré dans GitHub.`);return}
+   if(r.status===409&&essai===0)continue;
+   throw Object.assign(new Error(String(r.status)),{status:r.status});
+  }
+ }catch(e){message(e.texte||explique(e.status||0),true);rendre()}
+ finally{occupe=false;document.querySelectorAll("select[data-e]").forEach(x=>x.disabled=false)}
+}
+function zoneCle(){
+ const z=document.getElementById("zoneCle"),cle=lireCle();
+ z.innerHTML=cle?`<div class="rang"><span class="chip"><i class="s-ok">✓</i>Clé enregistrée sur cet appareil</span><button class="btn sec" id="oublier" type="button">Effacer la clé</button></div>`
+ :`<label for="champCle">Clé GitHub</label><div class="rang"><input id="champCle" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"><button class="btn" id="garder" type="button">Enregistrer la clé</button></div>`;
+ if(cle)document.getElementById("oublier").onclick=()=>{ecrireCle("");message("Clé effacée de cet appareil.");zoneCle();rendre()};
+ else document.getElementById("garder").onclick=async()=>{
+  const v=document.getElementById("champCle").value.trim();if(!v){message("Colle d'abord la clé.",true);return}
+  try{const{data}=await lireDepot(v);if(!ecrireCle(v)){message("Ce navigateur ne peut pas garder la clé.",true);return}D=data;zoneCle();rendre();message("Clé enregistrée. Choisis un statut dans le tableau.")}
+  catch(e){message(explique(e.status||0),true)}};
+}
+
+function rendre(){
+ const cle=lireCle();
  const E=D.elements.map(e=>({...e,...statut(e),d:jour(e.debut),f:jour(e.fin)}));
  document.getElementById("titre").textContent=D.titre||"Parcours SIG open source";
  const liv=E.filter(e=>e.element==="Livrable");
@@ -104,8 +187,7 @@ function rendre(D){
  const prochain=liv.filter(e=>e.s!=="Terminé").sort((a,b)=>a.d-b.d)[0];
  const t0=jour(D.debut),t1=jour(D.fin);
  const tempsPct=Math.max(0,Math.min(100,Math.round(100*(auj-t0)/(t1-t0))));
- let constat;
- if(retard.length)constat=`${retard.length} élément${retard.length>1?"s":""} en retard. `;else constat="Tout est à jour. ";
+ let constat=retard.length?`${retard.length} élément${retard.length>1?"s":""} en retard. `:"Tout est à jour. ";
  if(enCours[0])constat+=`${enCours[0].module} est en cours`;
  if(prochain){const n=jours(auj,prochain.d);constat+=`${enCours[0]?", et le":"Le"} prochain livrable est prévu le ${fmt(prochain.d)} (${n>0?"dans "+n+" jours":n===0?"aujourd'hui":"il y a "+(-n)+" jours"}).`}
  else constat+=enCours[0]?".":"Tous les livrables sont terminés.";
@@ -118,26 +200,36 @@ function rendre(D){
  const ticks=mois.filter((m,i)=>i%2===0).map(m=>`<i style="left:${pos(m)}%">${esc(m.toLocaleDateString("fr-CA",{month:"short"}))}${m.getMonth()===0||m===mois[0]?" "+m.getFullYear():""}</i>`).join("");
  const mods=[];for(const e of E){let m=mods.find(x=>x.module===e.module);if(!m)mods.push(m={module:e.module,nom:e.nom_module,items:[]});m.items.push(e)}
  const todayX=pos(auj);
- const rows=mods.map(m=>{const marks=m.items.map((e,i)=>{const lab=`${m.module} · ${e.element} : ${e.titre}|${e.element==="Livrable"?fmt(e.d):fmtc(e.d)+" → "+fmt(e.f)}|${e.s}${e.auto?" (selon la date)":""}`;
-  const idx=E.indexOf(e);
-  return e.element==="Livrable"?`<button class="liv s-${ST[e.s][0]}" style="left:${pos(e.d)}%" data-i="${idx}" aria-label="${esc(lab.replaceAll("|",", "))}"></button>`
-  :`<button class="barre s-${ST[e.s][0]}" style="left:${pos(e.d)}%;width:${Math.max(0.6,pos(e.f)-pos(e.d))}%" data-i="${idx}" aria-label="${esc(lab.replaceAll("|",", "))}"></button>`}).join("");
+ const rows=mods.map(m=>{const marks=m.items.map(e=>{const idx=E.indexOf(e);const lab=`${m.module}, ${e.element} : ${e.titre}, ${e.element==="Livrable"?fmt(e.d):fmtc(e.d)+" au "+fmt(e.f)}, ${e.s}`;
+  return e.element==="Livrable"?`<button class="liv s-${ST[e.s][0]}" style="left:${pos(e.d)}%" data-i="${idx}" aria-label="${esc(lab)}"></button>`
+  :`<button class="barre s-${ST[e.s][0]}" style="left:${pos(e.d)}%;width:${Math.max(0.6,pos(e.f)-pos(e.d))}%" data-i="${idx}" aria-label="${esc(lab)}"></button>`}).join("");
   return `<div class="ligne"><div class="nom"><b>${esc(m.module)}</b>${esc(m.nom)}</div><div class="piste">${marks}${todayX>0&&todayX<100?`<span class="aujourdhui" style="left:${todayX}%"></span>`:""}</div></div>`}).join("");
  const fr=document.getElementById("frise");
  fr.innerHTML=`<div class="mois"><span class="vide"></span><div class="ax">${ticks}</div></div>`+rows;
- const tip=document.getElementById("tip");
- const show=(el,x,y)=>{const e=E[el.dataset.i];tip.innerHTML=`<b>${esc(e.module)} · ${esc(e.element)}</b><br>${esc(e.titre)}<br>${esc(e.element==="Livrable"?fmt(e.d):fmtc(e.d)+" → "+fmt(e.f))}<br>${esc(e.s)}${e.auto?" (selon la date)":""}`;
-  tip.style.display="block";const r=tip.getBoundingClientRect();tip.style.left=Math.min(innerWidth-r.width-8,x+12)+"px";tip.style.top=Math.max(8,y-r.height-12)+"px"};
- const hide=()=>{tip.style.display="none"};
- fr.addEventListener("pointermove",ev=>{const el=ev.target.closest("[data-i]");el?show(el,ev.clientX,ev.clientY):hide()});
- fr.addEventListener("pointerleave",hide);
- fr.addEventListener("focusin",ev=>{const el=ev.target.closest("[data-i]");if(el){const r=el.getBoundingClientRect();show(el,r.left,r.top)}});
- fr.addEventListener("focusout",hide);
- document.getElementById("lignes").innerHTML=E.map(e=>`<tr><td><b>${esc(e.module)}</b> <small>${esc(e.nom_module)}</small></td><td>${esc(e.element)}<br><small>${esc(e.titre)}</small></td><td>${esc(e.element==="Livrable"?fmt(e.d):fmtc(e.d)+" → "+fmt(e.f))}</td><td>${chip(e.s)}${e.auto&&e.s!=="À venir"?"<br><small>selon la date</small>":""}</td></tr>`).join("");
+ fr._E=E;
+ document.getElementById("indic").innerHTML=cle?"Choisis un statut dans le menu de la ligne : il est enregistré dans GitHub.":`Pour changer un statut, ajoute ta clé GitHub dans <a href="#cle">Modifier les statuts</a>.`;
+ const menu=(e,i)=>`<select data-e="${i}" aria-label="Statut de ${esc(e.module)}, ${esc(e.element)}">`+[["",`Auto (${parDate(e)})`],["Terminé","Terminé"],["En cours","En cours"],["En retard","En retard"]].map(([v,t])=>`<option value="${esc(v)}"${(e.auto?"":e.statut)===v?" selected":""}>${esc(t)}</option>`).join("")+`</select>`;
+ document.getElementById("lignes").innerHTML=E.map((e,i)=>`<tr><td><b>${esc(e.module)}</b> <small>${esc(e.nom_module)}</small></td><td>${esc(e.element)}<br><small>${esc(e.titre)}</small></td><td>${esc(e.element==="Livrable"?fmt(e.d):fmtc(e.d)+" → "+fmt(e.f))}</td><td>${chip(e.s)}${e.auto&&e.s!=="À venir"?"<br><small>selon la date</small>":""}${cle?"<br>"+menu(e,i):""}</td></tr>`).join("");
 }
-fetch("suivi.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(rendre).catch(err=>{
- document.getElementById("constat").textContent="Le fichier suivi.json n'a pas pu être lu.";
- document.getElementById("frise").innerHTML=`<p class="err">Le fichier suivi.json est introuvable ou mal formé (${esc(err.message)}). Vérifie qu'il est à côté de index.html et que chaque ligne se termine correctement.</p>`});
+const tip=document.getElementById("tip"),fr=document.getElementById("frise");
+const show=(el,x,y)=>{const e=fr._E[el.dataset.i];tip.innerHTML=`<b>${esc(e.module)} · ${esc(e.element)}</b><br>${esc(e.titre)}<br>${esc(e.element==="Livrable"?fmt(e.d):fmtc(e.d)+" → "+fmt(e.f))}<br>${esc(e.s)}${e.auto?" (selon la date)":""}`;
+ tip.style.display="block";const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x+12))+"px";tip.style.top=Math.max(8,y-r.height-12)+"px"};
+const hide=()=>{tip.style.display="none"};
+fr.addEventListener("pointermove",ev=>{const el=ev.target.closest("[data-i]");el&&fr._E?show(el,ev.clientX,ev.clientY):hide()});
+fr.addEventListener("pointerleave",hide);
+fr.addEventListener("click",ev=>{const el=ev.target.closest("[data-i]");if(el&&fr._E){const r=el.getBoundingClientRect();show(el,r.left,r.top)}});
+fr.addEventListener("focusin",ev=>{const el=ev.target.closest("[data-i]");if(el&&fr._E){const r=el.getBoundingClientRect();show(el,r.left,r.top)}});
+fr.addEventListener("focusout",hide);
+document.getElementById("lignes").addEventListener("change",ev=>{const s=ev.target.closest("select[data-e]");if(s)changer(Number(s.dataset.e),s.value)});
+async function demarrer(){
+ zoneCle();
+ const cle=lireCle();
+ if(cle){try{D=(await lireDepot(cle)).data;rendre();return}catch(e){message(explique(e.status||0),true)}}
+ try{const r=await fetch(FICHIER,{cache:"no-store"});if(!r.ok)throw new Error(r.status);D=await r.json();rendre()}
+ catch(err){document.getElementById("constat").textContent="Le fichier suivi.json n'a pas pu être lu.";
+  document.getElementById("frise").innerHTML=`<p class="err">Le fichier suivi.json est introuvable ou mal formé (${esc(err.message)}).</p>`}
+}
+demarrer();
 }
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
