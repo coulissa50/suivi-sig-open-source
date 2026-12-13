@@ -1,0 +1,215 @@
+{
+  "_aide": "Pour changer un statut, remplace la valeur de \"statut\" par \"Terminé\", \"En cours\" ou \"En retard\". Laisse \"\" pour que le tableau de bord le calcule selon la date du jour.",
+  "titre": "Parcours SIG open source",
+  "debut": "2026-09-01",
+  "fin": "2027-11-30",
+  "elements": [
+    {
+      "module": "QGIS",
+      "nom_module": "Mois QGIS, semaines 1 à 4",
+      "element": "Séances",
+      "titre": "Semaines 1 à 4",
+      "debut": "2026-09-01",
+      "fin": "2026-09-30",
+      "statut": "Terminé"
+    },
+    {
+      "module": "M0",
+      "nom_module": "Projet pratique QGIS",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2026-12-13",
+      "fin": "2027-01-07",
+      "statut": "En cours"
+    },
+    {
+      "module": "M0",
+      "nom_module": "Projet pratique QGIS",
+      "element": "Livrable",
+      "titre": "Projet ArcGIS reproduit dans QGIS + tableau des écarts",
+      "debut": "2027-01-09",
+      "fin": "2027-01-09",
+      "statut": ""
+    },
+    {
+      "module": "M1",
+      "nom_module": "QGIS avancé, 4.4 LTR, PyQGIS",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2027-01-12",
+      "fin": "2027-01-28",
+      "statut": ""
+    },
+    {
+      "module": "M1",
+      "nom_module": "QGIS avancé, 4.4 LTR, PyQGIS",
+      "element": "Livrable",
+      "titre": "Modèle de traitement appliqué à un processus récurrent",
+      "debut": "2027-01-30",
+      "fin": "2027-01-30",
+      "statut": ""
+    },
+    {
+      "module": "M2",
+      "nom_module": "PostGIS + Docker",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2027-02-02",
+      "fin": "2027-02-25",
+      "statut": ""
+    },
+    {
+      "module": "M2",
+      "nom_module": "PostGIS + Docker",
+      "element": "Livrable",
+      "titre": "Base PostGIS avec rôles et restauration testée",
+      "debut": "2027-02-27",
+      "fin": "2027-02-27",
+      "statut": ""
+    },
+    {
+      "module": "M3",
+      "nom_module": "Python géospatial",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2027-03-02",
+      "fin": "2027-03-18",
+      "statut": ""
+    },
+    {
+      "module": "M3",
+      "nom_module": "Python géospatial",
+      "element": "Livrable",
+      "titre": "Script de synchronisation AGOL migré vers Python libre",
+      "debut": "2027-03-20",
+      "fin": "2027-03-20",
+      "statut": ""
+    },
+    {
+      "module": "M4",
+      "nom_module": "GeoServer 3 + OGC API",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2027-03-23",
+      "fin": "2027-04-22",
+      "statut": ""
+    },
+    {
+      "module": "M4",
+      "nom_module": "GeoServer 3 + OGC API",
+      "element": "Livrable",
+      "titre": "Catalogue de couches publié",
+      "debut": "2027-04-24",
+      "fin": "2027-04-24",
+      "statut": ""
+    },
+    {
+      "module": "M5",
+      "nom_module": "QGIS Server + Lizmap + QField",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2027-04-27",
+      "fin": "2027-05-20",
+      "statut": ""
+    },
+    {
+      "module": "M5",
+      "nom_module": "QGIS Server + Lizmap + QField",
+      "element": "Livrable",
+      "titre": "Carte web publique/privée + formulaire QField",
+      "debut": "2027-05-22",
+      "fin": "2027-05-22",
+      "statut": ""
+    },
+    {
+      "module": "M6",
+      "nom_module": "Clients web (MapLibre, OpenLayers, Leaflet)",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2027-05-25",
+      "fin": "2027-06-24",
+      "statut": ""
+    },
+    {
+      "module": "M6",
+      "nom_module": "Clients web (MapLibre, OpenLayers, Leaflet)",
+      "element": "Livrable",
+      "titre": "Application web connectée à GeoServer",
+      "debut": "2027-06-26",
+      "fin": "2027-06-26",
+      "statut": ""
+    },
+    {
+      "module": "M7",
+      "nom_module": "Portail GeoNode 5 + tableaux de bord",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2027-06-29",
+      "fin": "2027-07-29",
+      "statut": ""
+    },
+    {
+      "module": "M7",
+      "nom_module": "Portail GeoNode 5 + tableaux de bord",
+      "element": "Livrable",
+      "titre": "Portail avec tableau de bord et GeoStory",
+      "debut": "2027-07-31",
+      "fin": "2027-07-31",
+      "statut": ""
+    },
+    {
+      "module": "M8",
+      "nom_module": "Déploiement et sécurité",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2027-08-03",
+      "fin": "2027-09-09",
+      "statut": ""
+    },
+    {
+      "module": "M8",
+      "nom_module": "Déploiement et sécurité",
+      "element": "Livrable",
+      "titre": "Pile sécurisée (TLS, Keycloak, sauvegardes)",
+      "debut": "2027-09-11",
+      "fin": "2027-09-11",
+      "statut": ""
+    },
+    {
+      "module": "M9",
+      "nom_module": "Projet intégrateur",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2027-09-14",
+      "fin": "2027-10-21",
+      "statut": ""
+    },
+    {
+      "module": "M9",
+      "nom_module": "Projet intégrateur",
+      "element": "Livrable",
+      "titre": "Cas AGOL reproduit de bout en bout",
+      "debut": "2027-10-23",
+      "fin": "2027-10-23",
+      "statut": ""
+    },
+    {
+      "module": "M10",
+      "nom_module": "Consolidation et évaluation",
+      "element": "Séances",
+      "titre": "Séances mar., jeu. et sam.",
+      "debut": "2027-10-26",
+      "fin": "2027-11-18",
+      "statut": ""
+    },
+    {
+      "module": "M10",
+      "nom_module": "Consolidation et évaluation",
+      "element": "Livrable",
+      "titre": "Rapport d'évaluation open source vs Esri",
+      "debut": "2027-11-20",
+      "fin": "2027-11-20",
+      "statut": ""
+    }
+  ]
+}

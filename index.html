@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcours SIG open source : suivi</title>
+<meta name="claude:search" content="Tableau de bord de suivi d'un parcours d'apprentissage SIG open source sur douze mois. On y voit l'avancement, le module en cours, le prochain livrable et une frise chronologique des modules avec leur statut. Ressemble à un diagramme de Gantt avec indicateurs clés et un tableau détaillé.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#111111,#eef3f0);--mut:light-dark(#555c58,#9fb0a7);
+--band:light-dark(#00a86b,#00714a);--bandink:#ffffff;--pink:light-dark(#ffd6e0,#3a1d26);--pinkink:light-dark(#3a0f1c,#ffd6e0);
+--line:light-dark(#e3e7e5,#1d3229);--panel:light-dark(#f5f7f6,#0b2118);--track:light-dark(#edf0ee,#12291f);
+--ok:light-dark(#0a8a1f,#0aac23);--cours:light-dark(#257de0,#338ced);--retard:light-dark(#dc3c3d,#eb6263);--venir:light-dark(#9aa39e,#5d6e65)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:var(--bandink);padding:36px 0 30px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 10px}
+header p{margin:0;font-size:18px;max-width:62ch}
+h2{font-size:24px;line-height:1.15;margin:0 0 14px;font-weight:800}
+section{padding:30px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:2px;background:var(--line);border-bottom:1px solid var(--line)}
+.kpi{background:var(--bg);padding:20px}
+.kpi b{display:block;font-size:34px;line-height:1.1;font-weight:800}
+.kpi span{color:var(--mut);font-size:14px}
+.kpi.alerte{background:var(--pink);color:var(--pinkink)}.kpi.alerte span{color:inherit}
+.frise{position:relative}
+.mois,.ligne{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:12px;align-items:center}
+.mois .ax{position:relative;height:22px;color:var(--mut);font-size:13px}
+.mois .ax i{position:absolute;top:0;font-style:normal;transform:translateX(-50%);white-space:nowrap}
+.ligne{padding:7px 0;border-top:1px solid var(--line)}
+.ligne .nom{font-size:14px;line-height:1.25}.ligne .nom b{display:block}
+.piste{position:relative;height:26px;background:var(--track);border-radius:4px}
+.barre,.liv{position:absolute;top:4px;height:18px;border:0;padding:0;cursor:pointer}
+.barre{border-radius:4px;min-width:6px}
+.liv{width:14px;height:14px;top:6px;transform:translateX(-7px) rotate(45deg);border-radius:2px;box-shadow:0 0 0 2px var(--bg)}
+.aujourdhui{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none}
+.aujourdhui::after{content:none;position:absolute;top:-20px;left:4px;font-size:12px;white-space:nowrap}
+.mois+.ligne .aujourdhui::after{content:"Aujourd'hui"}
+.s-ok{background:var(--ok)}.s-cours{background:var(--cours)}.s-retard{background:var(--retard)}.s-venir{background:var(--venir)}
+.leg{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 18px;font-size:14px;color:var(--mut)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;white-space:nowrap}
+.chip i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-style:normal;font-size:12px;line-height:1}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:6px;font-size:14px;max-width:280px;display:none}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td small{color:var(--mut)}
+.aide{background:var(--panel);padding:20px;border-radius:6px}
+.aide p{margin:0 0 8px;max-width:70ch}
+code{overflow-wrap:anywhere;font-size:14px}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.err{background:var(--pink);color:var(--pinkink);padding:16px;border-radius:6px}
+@media(max-width:600px){.mois,.ligne{grid-template-columns:minmax(0,1fr)}.mois .vide{display:none}.ligne{gap:4px}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1 id="titre">Parcours SIG open source</h1>
+<p id="constat">Chargement du suivi…</p>
+</div></header>
+<div class="kpis" id="kpis"></div>
+<main class="w">
+<section>
+<h2>Frise des modules</h2>
+<div class="leg" id="leg"></div>
+<div class="frise" id="frise"></div>
+</section>
+<section>
+<h2>Détail par séance et livrable</h2>
+<table class="stack"><thead><tr><th>Module</th><th>Élément</th><th>Date prévue</th><th>Statut</th></tr></thead><tbody id="lignes"></tbody></table>
+</section>
+<section class="aide">
+<h2>Mettre à jour le suivi</h2>
+<p>Les statuts viennent du fichier <code>suivi.json</code>. Sur GitHub, ouvre ce fichier, clique sur le crayon, remplace la valeur de <code>"statut"</code> par <code>"Terminé"</code>, <code>"En cours"</code> ou <code>"En retard"</code>, puis valide. La page se met à jour en une minute environ.</p>
+<p>Un statut laissé vide (<code>""</code>) est calculé selon la date du jour : à venir avant la date prévue, en cours pendant la période, en retard une fois la date passée.</p>
+</section>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+{
+const ST={"Terminé":["ok","✓"],"En cours":["cours","•"],"En retard":["retard","!"],"À venir":["venir","○"]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const jour=s=>{const[a,m,d]=s.split("-").map(Number);return new Date(a,m-1,d)};
+const now=new Date();const auj=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const fmt=d=>d.toLocaleDateString("fr-CA",{day:"numeric",month:"short",year:"numeric"});
+const fmtc=d=>d.toLocaleDateString("fr-CA",{day:"numeric",month:"short"});
+const statut=e=>{if(e.statut)return{s:e.statut,auto:false};const d=jour(e.debut),f=jour(e.fin);
+ if(auj>f)return{s:"En retard",auto:true};if(auj>=d)return{s:"En cours",auto:true};return{s:"À venir",auto:true}};
+const chip=s=>`<span class="chip"><i class="s-${ST[s][0]}">${ST[s][1]}</i>${esc(s)}</span>`;
+const jours=(a,b)=>Math.round((b-a)/864e5);
+
+function rendre(D){
+ const E=D.elements.map(e=>({...e,...statut(e),d:jour(e.debut),f:jour(e.fin)}));
+ document.getElementById("titre").textContent=D.titre||"Parcours SIG open source";
+ const liv=E.filter(e=>e.element==="Livrable");
+ const faits=liv.filter(e=>e.s==="Terminé").length;
+ const retard=E.filter(e=>e.s==="En retard");
+ const enCours=E.filter(e=>e.element==="Séances"&&e.s==="En cours");
+ const prochain=liv.filter(e=>e.s!=="Terminé").sort((a,b)=>a.d-b.d)[0];
+ const t0=jour(D.debut),t1=jour(D.fin);
+ const tempsPct=Math.max(0,Math.min(100,Math.round(100*(auj-t0)/(t1-t0))));
+ let constat;
+ if(retard.length)constat=`${retard.length} élément${retard.length>1?"s":""} en retard. `;else constat="Tout est à jour. ";
+ if(enCours[0])constat+=`${enCours[0].module} est en cours`;
+ if(prochain){const n=jours(auj,prochain.d);constat+=`${enCours[0]?", et le":"Le"} prochain livrable est prévu le ${fmt(prochain.d)} (${n>0?"dans "+n+" jours":n===0?"aujourd'hui":"il y a "+(-n)+" jours"}).`}
+ else constat+=enCours[0]?".":"Tous les livrables sont terminés.";
+ document.getElementById("constat").textContent=constat;
+ const K=[[`${faits} / ${liv.length}`,"livrables terminés"],[`${tempsPct} %`,"du calendrier écoulé"],[enCours[0]?enCours[0].module:"Aucun","module en cours"],[String(retard.length),"élément(s) en retard",retard.length>0]];
+ document.getElementById("kpis").innerHTML=K.map(k=>`<div class="kpi${k[2]?" alerte":""}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join("");
+ document.getElementById("leg").innerHTML=Object.keys(ST).map(chip).join("")+`<span>Barre : séances · losange : livrable</span>`;
+ const pos=d=>Math.max(0,Math.min(100,100*(d-t0)/(t1-t0)));
+ const mois=[];for(let m=new Date(t0.getFullYear(),t0.getMonth(),1);m<=t1;m=new Date(m.getFullYear(),m.getMonth()+1,1))mois.push(m);
+ const ticks=mois.filter((m,i)=>i%2===0).map(m=>`<i style="left:${pos(m)}%">${esc(m.toLocaleDateString("fr-CA",{month:"short"}))}${m.getMonth()===0||m===mois[0]?" "+m.getFullYear():""}</i>`).join("");
+ const mods=[];for(const e of E){let m=mods.find(x=>x.module===e.module);if(!m)mods.push(m={module:e.module,nom:e.nom_module,items:[]});m.items.push(e)}
+ const todayX=pos(auj);
+ const rows=mods.map(m=>{const marks=m.items.map((e,i)=>{const lab=`${m.module} · ${e.element} : ${e.titre}|${e.element==="Livrable"?fmt(e.d):fmtc(e.d)+" → "+fmt(e.f)}|${e.s}${e.auto?" (selon la date)":""}`;
+  const idx=E.indexOf(e);
+  return e.element==="Livrable"?`<button class="liv s-${ST[e.s][0]}" style="left:${pos(e.d)}%" data-i="${idx}" aria-label="${esc(lab.replaceAll("|",", "))}"></button>`
+  :`<button class="barre s-${ST[e.s][0]}" style="left:${pos(e.d)}%;width:${Math.max(0.6,pos(e.f)-pos(e.d))}%" data-i="${idx}" aria-label="${esc(lab.replaceAll("|",", "))}"></button>`}).join("");
+  return `<div class="ligne"><div class="nom"><b>${esc(m.module)}</b>${esc(m.nom)}</div><div class="piste">${marks}${todayX>0&&todayX<100?`<span class="aujourdhui" style="left:${todayX}%"></span>`:""}</div></div>`}).join("");
+ const fr=document.getElementById("frise");
+ fr.innerHTML=`<div class="mois"><span class="vide"></span><div class="ax">${ticks}</div></div>`+rows;
+ const tip=document.getElementById("tip");
+ const show=(el,x,y)=>{const e=E[el.dataset.i];tip.innerHTML=`<b>${esc(e.module)} · ${esc(e.element)}</b><br>${esc(e.titre)}<br>${esc(e.element==="Livrable"?fmt(e.d):fmtc(e.d)+" → "+fmt(e.f))}<br>${esc(e.s)}${e.auto?" (selon la date)":""}`;
+  tip.style.display="block";const r=tip.getBoundingClientRect();tip.style.left=Math.min(innerWidth-r.width-8,x+12)+"px";tip.style.top=Math.max(8,y-r.height-12)+"px"};
+ const hide=()=>{tip.style.display="none"};
+ fr.addEventListener("pointermove",ev=>{const el=ev.target.closest("[data-i]");el?show(el,ev.clientX,ev.clientY):hide()});
+ fr.addEventListener("pointerleave",hide);
+ fr.addEventListener("focusin",ev=>{const el=ev.target.closest("[data-i]");if(el){const r=el.getBoundingClientRect();show(el,r.left,r.top)}});
+ fr.addEventListener("focusout",hide);
+ document.getElementById("lignes").innerHTML=E.map(e=>`<tr><td><b>${esc(e.module)}</b> <small>${esc(e.nom_module)}</small></td><td>${esc(e.element)}<br><small>${esc(e.titre)}</small></td><td>${esc(e.element==="Livrable"?fmt(e.d):fmtc(e.d)+" → "+fmt(e.f))}</td><td>${chip(e.s)}${e.auto&&e.s!=="À venir"?"<br><small>selon la date</small>":""}</td></tr>`).join("");
+}
+fetch("suivi.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(rendre).catch(err=>{
+ document.getElementById("constat").textContent="Le fichier suivi.json n'a pas pu être lu.";
+ document.getElementById("frise").innerHTML=`<p class="err">Le fichier suivi.json est introuvable ou mal formé (${esc(err.message)}). Vérifie qu'il est à côté de index.html et que chaque ligne se termine correctement.</p>`});
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>
